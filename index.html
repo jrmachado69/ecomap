@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>EcoMap</title>
+
+    <style>
+        body {
+            font-family: Arial;
+            background: #f0f7f4;
+            margin: 0;
+        }
+
+        header {
+            background: #2e7d32;
+            color: white;
+            padding: 15px;
+            text-align: center;
+            font-size: 24px;
+        }
+
+        .container {
+            padding: 20px;
+        }
+
+        .card {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+
+        h2 {
+            color: #2e7d32;
+        }
+
+        .linha {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            margin-bottom: 10px;
+            flex-wrap: wrap;
+        }
+
+        input {
+            padding: 10px;
+            border-radius: 8px;
+            border: 1px solid #ccc;
+            flex: 1;
+        }
+
+        button {
+            padding: 10px 15px;
+            border: none;
+            border-radius: 8px;
+            background: #4caf50;
+            color: white;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        button:hover {
+            background: #388e3c;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+        }
+
+        th {
+            background: #4caf50;
+            color: white;
+            padding: 10px;
+        }
+
+        td {
+            padding: 10px;
+            text-align: center;
+        }
+
+        tr:nth-child(even) {
+            background: #f2f2f2;
+        }
+
+        img {
+            width: 90px;
+            height: 70px;
+            object-fit: cover;
+            border-radius: 8px;
+        }
+
+        .pendente { color: red; font-weight: bold; }
+        .resolvido { color: green; font-weight: bold; }
+        .andamento { color: orange; font-weight: bold; }
+
+        .coords {
+            font-size: 14px;
+            margin-bottom: 10px;
+        }
+    </style>
+</head>
+
+<body>
+
+<header>🌱 EcoMap</header>
+
+<div class="container">
+
+<div class="card">
+    <h2>Nova denúncia</h2>
+
+    <div class="linha">
+        <input id="local" placeholder="Nome do local">
+        <button onclick="pegarLocal()">📍 Capturar localização</button>
+    </div>
+
+    <p id="coords" class="coords">Localização não definida</p>
+
+    <div class="linha">
+        <input id="desc" placeholder="Descrição">
+        <input type="file" id="foto">
+    </div>
+
+    <button onclick="add()">Enviar</button>
+</div>
+
+<div class="card">
+    <h2>Denúncias</h2>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Local</th>
+                <th>Descrição</th>
+                <th>Foto</th>
+                <th>Mapa</th>
+                <th>Status</th>
+            </tr>
+        </thead>
+
+        <tbody id="tabela"></tbody>
+    </table>
+</div>
+
+</div>
+
+<script>
+
+let dados = JSON.parse(localStorage.getItem("ecomap")) || [
+    {
+        local: "Praça Central",
+        desc: "Lixo acumulado após evento",
+        foto: "https://cdn6.campograndenews.com.br/uploads/noticias/2024/02/12/89770730bf85e14d01b62b8a02d090bcdc6af6a3.jpeg",
+        lat: -2.5307,
+        lon: -44.3068,
+        status: "Resolvido"
+    },
+    {
+        local: "Rua das Flores",
+        desc: "Sacos de lixo rasgados",
+        foto: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcStFDPc-mGE0dpu05nx15HvAAOBrvcaKvZaCw&s",
+        lat: -2.5310,
+        lon: -44.3050,
+        status: "Resolvido"
+    },
+    {
+        local: "Av. Principal",
+        desc: "Entulho na calçada",
+        foto: "https://www.guarulhoshoje.com.br/wp-content/uploads/2016/06/IPS_Lixo-5.jpg",
+        lat: -2.5320,
+        lon: -44.3040,
+        status: "Em andamento"
+    },
+    {
+        local: "Escola Estadual",
+        desc: "Lixo próximo ao portão",
+        foto: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQYYt7SjQerpLI4pk288nigf4huHQ7XeytTvw&s",
+        lat: -2.5330,
+        lon: -44.3030,
+        status: "Em andamento"
+    },
+    {
+        local: "Terreno baldio",
+        desc: "Descarte irregular",
+        foto: "https://s2-oglobo.glbimg.com/riwL0Z8AbfP3KNGmIVUdy5a4OwU=/0x0:1616x948/888x0/smart/filters:strip_icc()/i.s3.glbimg.com/v1/AUTH_da025474c0c44edd99332dddb09cabe8/internal_photos/bs/2025/A/o/KiMwl3TTem3g2tMRO8iw/captura-de-tela-2025-05-10-as-17.12.48.png",
+        lat: -2.5340,
+        lon: -44.3020,
+        status: "Pendente"
+    }
+];
+
+let lat = null;
+let lon = null;
+
+function salvar(){
+    localStorage.setItem("ecomap", JSON.stringify(dados));
+}
+
+function pegarLocal(){
+    if(navigator.geolocation){
+        navigator.geolocation.getCurrentPosition(function(pos){
+            lat = pos.coords.latitude;
+            lon = pos.coords.longitude;
+
+            document.getElementById("coords").innerText =
+                "📍 " + lat.toFixed(4) + ", " + lon.toFixed(4);
+        });
+    }
+}
+
+function add(){
+    let local = document.getElementById("local").value;
+    let desc = document.getElementById("desc").value;
+    let file = document.getElementById("foto").files[0];
+
+    if(local === "" || desc === ""){
+        alert("Preencha os campos!");
+        return;
+    }
+
+    let reader = new FileReader();
+
+    reader.onload = function(e){
+        dados.push({
+            local,
+            desc,
+            foto: e.target.result,
+            lat,
+            lon,
+            status: "Pendente"
+        });
+
+        salvar();
+        render();
+    }
+
+    if(file){
+        reader.readAsDataURL(file);
+    } else {
+        dados.push({
+            local,
+            desc,
+            foto: "",
+            lat,
+            lon,
+            status: "Pendente"
+        });
+
+        salvar();
+        render();
+    }
+
+    document.getElementById("local").value = "";
+    document.getElementById("desc").value = "";
+    document.getElementById("foto").value = "";
+}
+
+function abrirMapa(lat, lon){
+    if(lat && lon){
+        window.open(`https://www.google.com/maps?q=${lat},${lon}`);
+    }
+}
+
+function render(){
+    let html = "";
+
+    dados.forEach((d)=>{
+        let classe = "";
+
+        if(d.status === "Pendente") classe = "pendente";
+        else if(d.status === "Resolvido") classe = "resolvido";
+        else if(d.status === "Em andamento") classe = "andamento";
+
+        html += `
+        <tr>
+            <td>${d.local}</td>
+            <td>${d.desc}</td>
+            <td>${d.foto ? `<img src="${d.foto}">` : "Sem foto"}</td>
+            <td>
+                ${d.lat ? `<button onclick="abrirMapa(${d.lat}, ${d.lon})">Ver mapa</button>` : "Sem localização"}
+            </td>
+            <td class="${classe}">
+                ${d.status}
+            </td>
+        </tr>
+        `;
+    });
+
+    document.getElementById("tabela").innerHTML = html;
+}
+
+render();
+
+</script>
+
+</body>
+</html>
